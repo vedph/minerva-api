@@ -21,6 +21,7 @@ using System.IO;
 using Microsoft.Extensions.Options;
 using System.Text.Json;
 using Corpus.Core;
+using Fusi.Api.DataServices.Mvc;
 using Corpus.Sql;
 using Pythia.Core;
 using Pythia.Sql.PgSql;
@@ -381,14 +382,22 @@ public static class Program
 
         services.AddSingleton<IPythiaFactoryProvider>(
             _ => new StandardPythiaFactoryProvider(cs));
+
+        // Pythia data service (see Fusi.Api.DataServices): in the background,
+        // creates the database when missing, and imports into it the dumps
+        // in Data:SourceDir, if any, without blocking the startup
+        services.AddPythiaDataService(config);
     }
     #endregion
 
     private static void ConfigureServices(IServiceCollection services,
         IConfiguration config, IHostEnvironment hostEnvironment)
     {
-        // API controllers
-        services.AddControllers();
+        // API controllers: all of them require the Pythia data to be ready,
+        // and return 503 until they are (the status and health endpoints are
+        // not controllers, so they are always available)
+        services.AddControllers(options => options.Filters.Add(
+            new RequireDataReadyAttribute<PythiaStatus>()));
         // camel-case JSON in response
         services.AddMvc()
             // https://docs.microsoft.com/en-us/aspnet/core/migration/22-to-30?view=aspnetcore-2.2&tabs=visual-studio#jsonnet-support
@@ -464,9 +473,6 @@ public static class Program
 
             WebApplication app = builder.Build();
 
-            // seed
-            await app.SeedAsync();
-
             // forward headers for use with a reverse proxy: this lets the
             // rate limiter partition requests by the client's IP address,
             // rather than by the proxy's one
@@ -481,6 +487,11 @@ public static class Program
 
             // HTTP request pipeline
             app.MapControllers();
+            // health checks: all (/health), and data services only (/health/data)
+            app.MapHealthChecks("/health");
+            app.MapDataServicesHealthChecks();
+            // status of the data services (api/data-services/status)
+            app.MapDataServicesStatus();
             app.MapOpenApi();
             app.MapScalarApiReference(options =>
                 options.WithTitle("Minerva API"));

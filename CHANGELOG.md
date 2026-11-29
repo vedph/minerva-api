@@ -1,5 +1,12 @@
 # History
 
+## 4.1.0
+
+- 2026-11-29: ⚠️ updated packages (Pythia 14.1.0): data initialization aligned to the shared data services architecture (`Fusi.Api.DataServices`):
+  - the Pythia database is initialized in the background (`AddPythiaDataService`), so that the API starts at once; until the data are ready, all the endpoints return 503. Dumps in `Data:SourceDir` are imported in a single transaction when the database has no documents, so that a failed import no longer leaves partial data served as complete. Connection errors are retried.
+  - new endpoints `api/data-services/status`, `health`, `health/data`.
+  - settings: `DatabaseName`, `Data:SourceDir` and `SeedDelay` work as before; new `Data` options like `Data:StopOnInitializationFailure`.
+
 ## 4.0.0
 
 - 2026-11-14: ⚠️ upgraded to .NET 11. Note that Entity Framework Core related packages are not yet updated as we wait for the PostgreSQL provider to be released.

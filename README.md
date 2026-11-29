@@ -18,7 +18,7 @@ These commands build for multiple platforms and push directly to Docker Hub:
 - 🐋 **Minerva.Api**:
 
 ```sh
-docker buildx build --platform linux/amd64,linux/arm64 -t vedph2020/minerva-api:3.0.0 -t vedph2020/minerva-api:latest --push .
+docker buildx build --platform linux/amd64,linux/arm64 -t vedph2020/minerva-api:4.1.0 -t vedph2020/minerva-api:latest --push .
 ```
 
 > When there is no available ARM image, add `platform: linux/amd64` as a sibling of the `image` line in docker compose script to force Docker to pull and run the x64 image under emulation, e.g.:
@@ -33,6 +33,9 @@ This API is public and has no authentication, and it is read-only (no write endp
 | setting                          | environment variable                 | default    | description                                                                                                     |
 | -------------------------------- | ------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------- |
 | `AllowedOrigins`                 | `ALLOWEDORIGINS__0`, ...             |            | the origins of the web app (CORS).                                                                              |
+| `DatabaseName`                   | `DATABASENAME`                       | `pythia`   | the name of the Pythia database.                                                                                |
+| `Data:SourceDir`                 | `DATA__SOURCEDIR`                    |            | the directory with the Pythia dump files to import into a database without documents (see below).               |
+| `Data:StopOnInitializationFailure` | `DATA__STOPONINITIALIZATIONFAILURE` | `true`   | true to stop the API when data initialization fails; false to keep it running, returning 503.                   |
 | `Reader:IsFullTextDisabled`      | `READER__ISFULLTEXTDISABLED`         | `true`     | never serve whole documents, but only the context of search results. Set to `false` only for the teammates API. |
 | `SearchExport:MaxRows`           | `SEARCHEXPORT__MAXROWS`              | `10000`    | the maximum number of rows exported to CSV by a single request (0=unlimited).                                   |
 | `ForwardedHeaders:KnownProxies`  | `FORWARDEDHEADERS__KNOWNPROXIES__0`  |            | the IP addresses of the trusted reverse proxies (see below).                                                    |
@@ -41,6 +44,16 @@ This API is public and has no authentication, and it is read-only (no write endp
 | `RateLimit:PermitLimit`          | `RATELIMIT__PERMITLIMIT`             | `100`      | the number of requests allowed to each client in the time window.                                               |
 | `RateLimit:QueueLimit`           | `RATELIMIT__QUEUELIMIT`              | `0`        | the number of requests over the limit which are queued (rather than rejected) until the next time window.       |
 | `RateLimit:TimeWindow`           | `RATELIMIT__TIMEWINDOW`              | `00:01:00` | the time window, as `HH:MM:SS`.                                                                                 |
+
+### Data Initialization
+
+The API initializes the Pythia database in the background (see Pythia `AddPythiaDataService`), so that it starts listening at once:
+
+- if the database does not exist, it is created; then, if it has no documents and `Data:SourceDir` has Pythia dump files (`NNNNN_table.bin`, as written by `pythia bulk-write`), they are imported in a single transaction, so that a failed import leaves no partial data, and is retried at the next start.
+- an existing database with documents is never changed, and a database containing tables not belonging to Pythia is never touched.
+- until the data are ready, all the endpoints return 503. `api/data-services/status` shows the status of the data, and `health/data` returns 200 only when they are ready (use it e.g. for a Docker healthcheck).
+
+`SeedDelay` (`SEEDDELAY`) still delays the initialization, but it is no longer required, as connection errors are retried.
 
 Note that CORS only prevents other websites from using the API from their pages in a browser; it does not stop other kinds of clients, so the real protections are the read-only API, the full text restriction, the export limit, and rate limiting.
 
