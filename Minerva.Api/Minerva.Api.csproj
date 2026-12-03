@@ -21,7 +21,7 @@
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
 		<PackageReference Include="Pythia.Api.Models" Version="14.1.0" />
 		<PackageReference Include="Pythia.Api.Services" Version="14.1.0" />
-		<PackageReference Include="Scalar.AspNetCore" Version="3.3.0" />
+		<PackageReference Include="Scalar.AspNetCore" Version="3.4.2" />
 		<PackageReference Include="Serilog.Settings.Configuration" Version="11.0.0" />
 	</ItemGroup>
 

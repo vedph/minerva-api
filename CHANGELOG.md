@@ -1,5 +1,7 @@
 # History
 
+- 2026-12-03: updated packages.
+
 ## 4.1.0
 
 - 2026-11-29: ⚠️ updated packages (Pythia 14.1.0): data initialization aligned to the shared data services architecture (`Fusi.Api.DataServices`):
