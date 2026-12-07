@@ -18,7 +18,7 @@ These commands build for multiple platforms and push directly to Docker Hub:
 - 🐋 **Minerva.Api**:
 
 ```sh
-docker buildx build --platform linux/amd64,linux/arm64 -t vedph2020/minerva-api:4.1.0 -t vedph2020/minerva-api:latest --push .
+docker buildx build --platform linux/amd64,linux/arm64 -t vedph2020/minerva-api:4.1.1 -t vedph2020/minerva-api:latest --push .
 ```
 
 > When there is no available ARM image, add `platform: linux/amd64` as a sibling of the `image` line in docker compose script to force Docker to pull and run the x64 image under emulation, e.g.:
